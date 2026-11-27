@@ -1,0 +1,215 @@
+---
+import type { CaseStudy } from '../data/types';
+import type { Locale } from '../i18n/ui';
+
+interface Props {
+  lang: Locale;
+  title: string;
+  layers: CaseStudy['layers'];
+}
+const { lang, title, layers } = Astro.props;
+const [flight, ground, consoleL, twin] = layers;
+
+const L = {
+  en: {
+    desc: 'Flight software sends telemetry over a WebSocket link with sequence IDs and cumulative acknowledgements to the ground segment, which stores it in PostgreSQL. The operator console talks to the ground segment over REST and WebSockets. The digital twin reads telemetry from the ground REST API and posts forecasts back.',
+    link: 'WebSocket link',
+    seq: 'seq IDs · cumulative ACK',
+    queue: 'on-disk queue',
+    outage: 'replay after outage',
+    rest: 'REST + WS',
+    signed: 'Ed25519-signed commands',
+    tele: 'telemetry',
+    fore: 'forecasts + rationale',
+    db: 'PostgreSQL',
+    audit: 'hash-chained audit log',
+    fsm: 'BOOT · NOMINAL',
+    fsm2: 'SAFE · CRITICAL',
+    views: '5 views',
+    views2: 'pass planner',
+    model: 'RC thermal · SoC',
+    model2: '30 min horizon',
+    space: 'SPACE SEGMENT',
+    groundSeg: 'GROUND SEGMENT',
+  },
+  es: {
+    desc: 'El software de vuelo envía telemetría por un enlace WebSocket con IDs de secuencia y confirmaciones acumulativas al segmento de tierra, que la guarda en PostgreSQL. La consola de operador se comunica con el segmento de tierra por REST y WebSockets. El gemelo digital lee la telemetría desde la API REST de tierra y devuelve sus predicciones.',
+    link: 'Enlace WebSocket',
+    seq: 'IDs de secuencia · ACK acumulativo',
+    queue: 'cola en disco',
+    outage: 'reenvío tras el corte',
+    rest: 'REST + WS',
+    signed: 'comandos firmados Ed25519',
+    tele: 'telemetría',
+    fore: 'predicciones + explicación',
+    db: 'PostgreSQL',
+    audit: 'log de auditoría encadenado',
+    fsm: 'BOOT · NOMINAL',
+    fsm2: 'SAFE · CRITICAL',
+    views: '5 vistas',
+    views2: 'planificador de pases',
+    model: 'térmico RC · SoC',
+    model2: 'horizonte 30 min',
+    space: 'SEGMENTO ESPACIAL',
+    groundSeg: 'SEGMENTO DE TIERRA',
+  },
+}[lang];
+---
+
+<figure class="card overflow-x-auto p-4 sm:p-6" tabindex="0" aria-label={title}>
+  <svg
+    viewBox="0 0 800 430"
+    class="arch h-auto w-full min-w-[620px]"
+    role="img"
+    aria-labelledby="arch-title arch-desc"
+  >
+    <title id="arch-title">{title}</title>
+    <desc id="arch-desc">{L.desc}</desc>
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" class="fill-accent" />
+      </marker>
+    </defs>
+
+    <!-- segment zones -->
+    <rect x="8" y="8" width="214" height="414" rx="12" class="zone" />
+    <text x="24" y="32" class="zone-label">{L.space}</text>
+    <rect x="238" y="8" width="554" height="414" rx="12" class="zone" />
+    <text x="254" y="32" class="zone-label">{L.groundSeg}</text>
+
+    <!-- Flight -->
+    <g>
+      <rect x="24" y="52" width="182" height="176" rx="10" class="box box-accent" />
+      <text x="40" y="80" class="t-name">{flight.name}</text>
+      <text x="40" y="100" class="t-tech">{flight.tech}</text>
+      <text x="40" y="126" class="t-small">FDIR</text>
+      <text x="40" y="143" class="t-mono">{L.fsm}</text>
+      <text x="40" y="157" class="t-mono">{L.fsm2}</text>
+      <rect x="40" y="170" width="150" height="40" rx="6" class="inner" />
+      <text x="115" y="188" text-anchor="middle" class="t-small">{L.queue}</text>
+      <text x="115" y="203" text-anchor="middle" class="t-mono">[ 41 | 42 | 43 | … ]</text>
+    </g>
+
+    <!-- Ground -->
+    <g>
+      <rect x="306" y="52" width="196" height="176" rx="10" class="box" />
+      <text x="322" y="80" class="t-name">{ground.name}</text>
+      <text x="322" y="100" class="t-tech">{ground.tech}</text>
+      <path d="M326 140 a52 9 0 0 0 104 0 v42 a52 9 0 0 1 -104 0z" class="inner" />
+      <ellipse cx="378" cy="140" rx="52" ry="9" class="inner" />
+      <text x="378" y="172" text-anchor="middle" class="t-small">{L.db}</text>
+      <text x="322" y="214" class="t-mono">{L.audit}</text>
+    </g>
+
+    <!-- Console -->
+    <g>
+      <rect x="590" y="52" width="186" height="176" rx="10" class="box" />
+      <text x="606" y="80" class="t-name">{consoleL.name}</text>
+      <text x="606" y="100" class="t-tech">{consoleL.tech}</text>
+      <rect x="606" y="118" width="154" height="70" rx="6" class="inner" />
+      <rect x="616" y="128" width="40" height="22" rx="3" class="bar" />
+      <rect x="662" y="128" width="88" height="8" rx="3" class="bar" />
+      <rect x="662" y="142" width="60" height="8" rx="3" class="bar" />
+      <polyline points="616,178 636,166 656,172 676,158 696,164 716,150 750,156" class="spark" />
+      <text x="606" y="206" class="t-mono">{L.views}</text>
+      <text x="606" y="220" class="t-mono">{L.views2}</text>
+    </g>
+
+    <!-- Twin -->
+    <g>
+      <rect x="306" y="300" width="196" height="106" rx="10" class="box" />
+      <text x="322" y="328" class="t-name">{twin.name}</text>
+      <text x="322" y="348" class="t-tech">{twin.tech}</text>
+      <text x="322" y="376" class="t-mono">{L.model}</text>
+      <text x="322" y="392" class="t-mono">{L.model2}</text>
+    </g>
+
+    <!-- Flight <-> Ground link -->
+    <line x1="208" y1="122" x2="302" y2="122" class="link" marker-end="url(#arrow)" />
+    <line x1="302" y1="156" x2="208" y2="156" class="link link-dashed" marker-end="url(#arrow)" />
+    <text x="255" y="114" text-anchor="middle" class="t-link">{L.tele}</text>
+    <text x="255" y="174" text-anchor="middle" class="t-link">ACK · cmd</text>
+    <text x="115" y="256" text-anchor="middle" class="t-small">{L.link}</text>
+    <text x="115" y="274" text-anchor="middle" class="t-mono">{L.seq}</text>
+    <text x="115" y="292" text-anchor="middle" class="t-mono">{L.outage}</text>
+    <text x="115" y="330" text-anchor="middle" class="t-mono">{L.signed}</text>
+
+    <!-- Ground <-> Console -->
+    <line x1="504" y1="122" x2="586" y2="122" class="link" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+    <text x="545" y="112" text-anchor="middle" class="t-link">{L.rest}</text>
+
+    <!-- Ground <-> Twin -->
+    <line x1="370" y1="230" x2="370" y2="296" class="link" marker-end="url(#arrow)" />
+    <line x1="440" y1="296" x2="440" y2="230" class="link link-dashed" marker-end="url(#arrow)" />
+    <text x="362" y="268" text-anchor="end" class="t-link">{L.tele}</text>
+    <text x="448" y="268" class="t-link">{L.fore}</text>
+  </svg>
+</figure>
+
+<style>
+  .arch {
+    font-family: var(--font-mono);
+  }
+  .zone {
+    fill: none;
+    stroke: var(--color-line);
+    stroke-dasharray: 4 6;
+  }
+  .zone-label {
+    fill: var(--color-dim);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+  }
+  .box {
+    fill: var(--color-surface-2);
+    stroke: var(--color-line);
+    stroke-width: 1.5;
+  }
+  .box-accent {
+    stroke: var(--color-accent);
+  }
+  .inner {
+    fill: var(--color-bg);
+    stroke: var(--color-line);
+  }
+  .bar {
+    fill: var(--color-line);
+  }
+  .spark {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+  }
+  .t-name {
+    fill: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .t-tech {
+    fill: var(--color-accent);
+    font-size: 9.5px;
+  }
+  .t-small {
+    fill: var(--color-ink);
+    font-size: 12px;
+  }
+  .t-mono {
+    fill: var(--color-muted);
+    font-size: 10.5px;
+  }
+  .t-link {
+    fill: var(--color-muted);
+    font-size: 11px;
+  }
+  .link {
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+  }
+  .link-dashed {
+    stroke-dasharray: 5 4;
+  }
+  .fill-accent {
+    fill: var(--color-accent);
+  }
+</style>

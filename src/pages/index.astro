@@ -1,0 +1,47 @@
+---
+// Root: send visitors to /en/ or /es/ based on a saved choice or the browser language.
+// Without JS, the meta refresh falls back to /en/.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hugo Cecilia Hellín</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href="https://hugocecilia.com/en/" />
+    <link rel="alternate" hreflang="en" href="https://hugocecilia.com/en/" />
+    <link rel="alternate" hreflang="es" href="https://hugocecilia.com/es/" />
+    <link rel="alternate" hreflang="x-default" href="https://hugocecilia.com/en/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0b0f14" />
+    <script is:inline>
+      (function () {
+        var lang = 'en';
+        try {
+          var saved = localStorage.getItem('lang');
+          if (saved === 'en' || saved === 'es') lang = saved;
+          else {
+            var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+            for (var i = 0; i < prefs.length; i++) {
+              var p = String(prefs[i]).toLowerCase();
+              if (p.indexOf('es') === 0) { lang = 'es'; break; }
+              if (p.indexOf('en') === 0) { lang = 'en'; break; }
+            }
+          }
+        } catch (e) {}
+        location.replace('/' + lang + '/' + location.hash);
+      })();
+    </script>
+    <meta http-equiv="refresh" content="1; url=/en/" />
+    <style>
+      html { background: #0b0f14; color: #9fb0bf; font-family: ui-monospace, Consolas, monospace; }
+      body { display: grid; place-items: center; min-height: 100vh; margin: 0; }
+      a { color: #2dd4bf; }
+    </style>
+  </head>
+  <body>
+    <p><a href="/en/">English</a> · <a href="/es/">Español</a></p>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+---
+// Renders a mailto link assembled in the browser so the address never appears
+// verbatim in the HTML. Without JS, a human-readable, obfuscated address is shown.
+import { profile } from '../data/shared';
+import { useTranslations, type Locale } from '../i18n/ui';
+
+interface Props {
+  lang: Locale;
+  class?: string;
+  /** Visible text; if omitted the address itself is displayed once assembled. */
+  text?: string;
+}
+const { lang, class: className = '', text } = Astro.props;
+const t = useTranslations(lang);
+// Reverse the parts so neither appears in plain form in the markup.
+const u = [...profile.emailUser].reverse().join('');
+const d = [...profile.emailDomain].reverse().join('');
+---
+
+<a class:list={['js-email', className]} data-u={u} data-d={d} data-text={text ?? ''} href="#contact" rel="nofollow">
+  <slot name="icon" />
+  <span class="js-email-text">{text ?? t('links.email')}</span>
+</a>
+<noscript><span class="font-mono text-sm text-muted">{t('email.noscript')}</span></noscript>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('a.js-email').forEach((a) => {
+    const rev = (s: string) => [...s].reverse().join('');
+    const addr = `${rev(a.dataset.u ?? '')}@${rev(a.dataset.d ?? '')}`;
+    a.href = `mailto:${addr}`;
+    if (!a.dataset.text) {
+      const span = a.querySelector('.js-email-text');
+      if (span) span.textContent = addr;
+    }
+  });
+</script>

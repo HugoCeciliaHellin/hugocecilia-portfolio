@@ -1,0 +1,125 @@
+---
+import Icon from './Icon.astro';
+import EmailLink from './EmailLink.astro';
+import { profile } from '../data/shared';
+import { useTranslations, otherLocale, cvFile, type Locale } from '../i18n/ui';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const other = otherLocale(lang);
+const sections = ['about', 'projects', 'experience', 'education', 'skills', 'contact'] as const;
+---
+
+<header class="lg:sticky lg:top-[2.25rem] lg:flex lg:max-h-[calc(100vh-2.25rem)] lg:w-[44%] lg:flex-col lg:justify-between lg:py-20">
+  <div>
+    <picture>
+      <source srcset={profile.photo.webp} type="image/webp" />
+      <img
+        src={profile.photo.jpg}
+        alt={t('photo.alt')}
+        width="400"
+        height="400"
+        class="h-24 w-24 rounded-2xl border border-line object-cover sm:h-28 sm:w-28"
+        decoding="async"
+        fetchpriority="high"
+      />
+    </picture>
+
+    <h1 class="mt-6 text-4xl font-bold tracking-tight text-ink sm:text-5xl">
+      <a href={`/${lang}/`} class="no-underline">{profile.name}</a>
+    </h1>
+    <p class="mt-3 font-mono text-sm uppercase tracking-[0.14em] text-accent">{t('role')}</p>
+    <p class="mt-4 max-w-sm text-lg leading-relaxed text-muted">{t('tagline')}</p>
+
+    <nav class="mt-14 hidden lg:block" aria-label={t('nav.label')}>
+      <ul class="space-y-1">
+        {
+          sections.map((id, i) => (
+            <li>
+              <a href={`#${id}`} data-nav={id} class="nav-link group flex items-center gap-4 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-dim no-underline">
+                <span class="text-[0.65rem] text-dim/80 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+                <span class="nav-line h-px w-8 bg-dim transition-all duration-200 group-hover:w-14 group-hover:bg-ink" />
+                <span class="transition-colors group-hover:text-ink">{t(`nav.${id}`)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+
+  <div class="mt-10 space-y-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <a href={cvFile[lang]} class="btn btn-primary" download>
+        <Icon name="download" />
+        {t('cv.download')}
+      </a>
+      <a href={`/${other}/`} hreflang={other} lang={other} class="btn" data-lang-switch>
+        <Icon name="globe" />
+        {t('lang.switch')}
+      </a>
+    </div>
+    <ul class="flex flex-wrap items-center gap-5 text-sm text-muted" aria-label="Links">
+      <li>
+        <a href={profile.github} class="flex items-center gap-2 no-underline transition-colors hover:text-accent" rel="me noopener">
+          <Icon name="github" class="h-5 w-5" />
+          <span>{t('links.github')}</span>
+        </a>
+      </li>
+      <li>
+        <a href={profile.linkedin} class="flex items-center gap-2 no-underline transition-colors hover:text-accent" rel="me noopener">
+          <Icon name="linkedin" class="h-5 w-5" />
+          <span>{t('links.linkedin')}</span>
+        </a>
+      </li>
+      <li>
+        <EmailLink lang={lang} text={t('links.email')} class="flex items-center gap-2 no-underline transition-colors hover:text-accent">
+          <Icon name="mail" class="h-5 w-5" slot="icon" />
+        </EmailLink>
+      </li>
+    </ul>
+  </div>
+</header>
+
+<style>
+  .nav-link[aria-current='true'] {
+    color: var(--color-ink);
+  }
+  .nav-link[aria-current='true'] .nav-line {
+    width: 3.5rem;
+    background: var(--color-accent);
+  }
+</style>
+
+<script>
+  // Highlight the section currently in view.
+  const links = new Map<string, HTMLAnchorElement>();
+  document.querySelectorAll<HTMLAnchorElement>('a[data-nav]').forEach((a) => links.set(a.dataset.nav!, a));
+  if (links.size && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          links.forEach((a) => a.removeAttribute('aria-current'));
+          links.get(e.target.id)?.setAttribute('aria-current', 'true');
+        });
+      },
+      { rootMargin: '-35% 0px -60% 0px' },
+    );
+    links.forEach((_, id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+  }
+  // Remember an explicit language choice so "/" respects it next time.
+  document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]').forEach((a) =>
+    a.addEventListener('click', () => {
+      try {
+        localStorage.setItem('lang', a.hreflang);
+      } catch {}
+    }),
+  );
+</script>

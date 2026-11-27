@@ -1,0 +1,71 @@
+---
+import { useTranslations, type Locale } from '../i18n/ui';
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<div
+  class="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur supports-[backdrop-filter]:bg-bg/75"
+  role="region"
+  aria-label={t('status.label')}
+>
+  <p
+    class="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto whitespace-nowrap px-5 py-2 font-mono text-[0.7rem] uppercase tracking-[0.14em] text-muted sm:px-8"
+  >
+    <span class="relative inline-flex h-2 w-2 shrink-0" aria-hidden="true">
+      <span class="pulse absolute inline-flex h-full w-full rounded-full bg-accent opacity-60"></span>
+      <span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
+    </span>
+    <span>{t('status.label')}: <span class="text-accent">{t('status.nominal')}</span></span>
+    <span aria-hidden="true" class="text-dim">·</span>
+    <span>{t('status.open')}</span>
+    <span aria-hidden="true" class="text-dim">·</span>
+    <span>{t('status.city')}</span>
+    <span aria-hidden="true" class="text-dim">·</span>
+    <time id="madrid-clock" class="tabular-nums text-ink" aria-label={t('status.clock')}>--:--:--</time>
+  </p>
+</div>
+
+<style>
+  .pulse {
+    animation: pulse 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  @keyframes pulse {
+    75%,
+    100% {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pulse {
+      animation: none;
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const el = document.getElementById('madrid-clock');
+  if (el) {
+    const fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Madrid',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+    const zone = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', timeZoneName: 'short' });
+    const tick = () => {
+      const now = new Date();
+      const tz = zone.formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? '';
+      el.textContent = `${fmt.format(now)} ${tz}`;
+      el.setAttribute('datetime', now.toISOString());
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+</script>

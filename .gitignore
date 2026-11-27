@@ -1,0 +1,26 @@
+# build output
+dist/
+.astro/
+
+# dependencies
+node_modules/
+
+# generated assets (rebuilt by scripts/assets.mjs)
+public/img/
+public/og-*.png
+public/apple-touch-icon.png
+public/favicon-32.png
+
+# cloudflare / env
+.wrangler/
+.dev.vars
+.env
+.env.*
+
+# logs & OS
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
