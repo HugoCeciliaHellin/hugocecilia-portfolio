@@ -10,11 +10,15 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 const other = otherLocale(lang);
-const sections = ['about', 'projects', 'experience', 'education', 'skills', 'contact'] as const;
+const sections = ['about', 'timeline', 'projects', 'experience', 'education', 'skills', 'contact'] as const;
 ---
 
-<header class="lg:sticky lg:top-[2.25rem] lg:flex lg:max-h-[calc(100vh-2.25rem)] lg:w-[44%] lg:flex-col lg:justify-between lg:py-20">
-  <div>
+<!--
+  Desktop: sticky column that never exceeds the viewport (it scrolls internally if it must).
+  The call-to-action buttons sit right under the name so they're always above the fold.
+-->
+<header class="sidebar lg:sticky lg:top-[2.25rem] lg:flex lg:max-h-[calc(100dvh-2.25rem)] lg:w-[44%] lg:flex-col lg:overflow-y-auto lg:py-14">
+  <div class="sb-identity">
     <picture>
       <source srcset={profile.photo.webp} type="image/webp" />
       <img
@@ -22,36 +26,20 @@ const sections = ['about', 'projects', 'experience', 'education', 'skills', 'con
         alt={t('photo.alt')}
         width="400"
         height="400"
-        class="h-24 w-24 rounded-2xl border border-line object-cover sm:h-28 sm:w-28"
+        class="sb-photo h-24 w-24 rounded-2xl border border-line object-cover sm:h-28 sm:w-28 lg:h-24 lg:w-24"
         decoding="async"
         fetchpriority="high"
       />
     </picture>
 
-    <h1 class="mt-6 text-4xl font-bold tracking-tight text-ink sm:text-5xl">
+    <h1 class="sb-name mt-6 text-4xl font-bold tracking-tight text-ink sm:text-5xl lg:text-[2.75rem] lg:leading-tight">
       <a href={`/${lang}/`} class="no-underline">{profile.name}</a>
     </h1>
     <p class="mt-3 font-mono text-sm uppercase tracking-[0.14em] text-accent">{t('role')}</p>
-    <p class="mt-4 max-w-sm text-lg leading-relaxed text-muted">{t('tagline')}</p>
-
-    <nav class="mt-14 hidden lg:block" aria-label={t('nav.label')}>
-      <ul class="space-y-1">
-        {
-          sections.map((id, i) => (
-            <li>
-              <a href={`#${id}`} data-nav={id} class="nav-link group flex items-center gap-4 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-dim no-underline">
-                <span class="text-[0.65rem] text-dim/80 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                <span class="nav-line h-px w-8 bg-dim transition-all duration-200 group-hover:w-14 group-hover:bg-ink" />
-                <span class="transition-colors group-hover:text-ink">{t(`nav.${id}`)}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+    <p class="sb-tagline mt-4 max-w-sm text-lg leading-relaxed text-muted">{t('tagline')}</p>
   </div>
 
-  <div class="mt-10 space-y-6">
+  <div class="sb-actions mt-8 space-y-5">
     <div class="flex flex-wrap items-center gap-3">
       <a href={cvFile[lang]} class="btn btn-primary" download>
         <Icon name="download" />
@@ -82,9 +70,65 @@ const sections = ['about', 'projects', 'experience', 'education', 'skills', 'con
       </li>
     </ul>
   </div>
+
+  <nav class="sb-nav mt-12 hidden lg:block" aria-label={t('nav.label')}>
+    <ul>
+      {
+        sections.map((id, i) => (
+          <li>
+            <a href={`#${id}`} data-nav={id} class="nav-link group flex items-center gap-4 py-2 font-mono text-xs uppercase tracking-[0.16em] text-dim no-underline">
+              <span class="text-[0.65rem] text-dim/80 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+              <span class="nav-line h-px w-8 bg-dim transition-all duration-200 group-hover:w-14 group-hover:bg-ink" />
+              <span class="transition-colors group-hover:text-ink">{t(`nav.${id}`)}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
 </header>
 
 <style>
+  .sidebar {
+    scrollbar-width: thin;
+  }
+  /* Short desktop viewports (laptops with 125–150% Windows scaling, ~650–850px tall). */
+  @media (min-width: 1024px) and (max-height: 860px) {
+    .sidebar {
+      padding-top: 2rem;
+      padding-bottom: 1.5rem;
+    }
+    .sb-photo {
+      width: 4.5rem;
+      height: 4.5rem;
+    }
+    .sb-name {
+      margin-top: 1rem;
+      font-size: 2.25rem;
+    }
+    .sb-tagline {
+      margin-top: 0.75rem;
+      font-size: 1rem;
+    }
+    .sb-actions {
+      margin-top: 1.25rem;
+    }
+    .sb-nav {
+      margin-top: 1.75rem;
+    }
+    .sb-nav .nav-link {
+      padding-top: 0.3rem;
+      padding-bottom: 0.3rem;
+    }
+  }
+  @media (min-width: 1024px) and (max-height: 680px) {
+    .sb-photo {
+      display: none;
+    }
+    .sb-name {
+      margin-top: 0;
+    }
+  }
   .nav-link[aria-current='true'] {
     color: var(--color-ink);
   }
