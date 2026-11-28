@@ -4,6 +4,7 @@ import Sidebar from '../../components/Sidebar.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import EmailLink from '../../components/EmailLink.astro';
 import Icon from '../../components/Icon.astro';
+import Timeline from '../../components/Timeline.astro';
 import { getContent } from '../../data';
 import { profile } from '../../data/shared';
 import { locales, useTranslations, cvFile, type Locale } from '../../i18n/ui';
@@ -44,6 +45,13 @@ const jsonLd = {
         <h2 id="about-title" class="section-title">{t('nav.about')}</h2>
         <div class="mt-6 space-y-4 text-[1.05rem] text-muted">
           {c.about.map((p) => <p>{p}</p>)}
+        </div>
+      </section>
+
+      <section id="timeline" aria-labelledby="timeline-title" class="mt-24 scroll-mt-16">
+        <h2 id="timeline-title" class="section-title">{t('timeline.title')}</h2>
+        <div class="mt-8">
+          <Timeline lang={lang} />
         </div>
       </section>
 

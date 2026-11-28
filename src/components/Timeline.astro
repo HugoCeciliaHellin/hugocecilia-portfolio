@@ -1,0 +1,182 @@
+---
+// Career timeline. Data lives in src/data/timeline.ts.
+// Mobile: vertical list with a line on the left. ≥640px: horizontal track.
+import { timeline } from '../data/timeline';
+import { useTranslations, type Locale } from '../i18n/ui';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const isExternal = (href: string) => /^https?:\/\//.test(href);
+---
+
+<ol class="tl" style={`--tl-count:${timeline.length}`}>
+  {
+    timeline.map((e) => (
+      <li id={`tl-${e.id}`} class:list={['tl-item', e.current && 'is-current']} aria-current={e.current ? 'step' : undefined}>
+        <span class="tl-dot" aria-hidden="true">
+          {e.current && <span class="tl-pulse" />}
+        </span>
+        <p class="tl-meta">
+          <time datetime={e.start}>{e.period[lang]}</time>
+          <span class="tl-type">· {t(`timeline.type.${e.type}`)}</span>
+        </p>
+        <h3 class="tl-title">{e.title[lang]}</h3>
+        {e.org && <p class="tl-org">{typeof e.org === 'string' ? e.org : e.org[lang]}</p>}
+        <p class="tl-desc">{e.description[lang]}</p>
+        {e.link && (
+          <a
+            class="tl-link link-accent"
+            href={isExternal(e.link.href) ? e.link.href : `/${lang}/${e.link.href}`}
+            rel={isExternal(e.link.href) ? 'noopener' : undefined}
+          >
+            {e.link.label[lang]} →
+          </a>
+        )}
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .tl {
+    --dot: 0.75rem;
+    position: relative;
+    display: grid;
+    gap: 1.75rem;
+    padding-left: 1.75rem;
+  }
+  /* vertical rail */
+  .tl::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--dot) / 2 - 0.5px);
+    top: 0.4rem;
+    bottom: 0.4rem;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--color-line), var(--color-accent));
+  }
+  .tl-item {
+    position: relative;
+  }
+  .tl-dot {
+    position: absolute;
+    left: calc(-1.75rem);
+    top: 0.3rem;
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 999px;
+    background: var(--color-bg);
+    border: 2px solid var(--color-dim);
+  }
+  .is-current .tl-dot {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+  .tl-pulse {
+    position: absolute;
+    inset: -2px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    animation: tl-pulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  @keyframes tl-pulse {
+    75%,
+    100% {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tl-pulse {
+      animation: none;
+      display: none;
+    }
+    .is-current .tl-dot {
+      box-shadow: 0 0 0 4px var(--color-accent-soft);
+    }
+  }
+  .tl-meta {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-dim);
+  }
+  .is-current .tl-meta {
+    color: var(--color-accent);
+  }
+  .tl-type {
+    margin-left: 0.25rem;
+  }
+  .tl-title {
+    margin-top: 0.35rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    line-height: 1.35;
+  }
+  .tl-org {
+    margin-top: 0.15rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-accent);
+  }
+  .tl-desc {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+    line-height: 1.55;
+  }
+  .tl-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+  .is-current {
+    border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+    background: var(--color-accent-soft);
+    border-radius: 0.75rem;
+    padding: 0.85rem 1rem;
+    margin-left: -0.25rem;
+  }
+  .is-current .tl-dot {
+    left: calc(-1.75rem + 0.25rem - 1px);
+    top: 1.15rem;
+  }
+
+  /* Horizontal track from 640px */
+  @media (min-width: 640px) {
+    .tl {
+      grid-template-columns: repeat(var(--tl-count), minmax(0, 1fr));
+      gap: 1rem;
+      padding-left: 0;
+      padding-top: 1.75rem;
+    }
+    .tl::before {
+      left: 0.4rem;
+      right: 0.4rem;
+      top: calc(var(--dot) / 2 - 0.5px);
+      bottom: auto;
+      width: auto;
+      height: 1px;
+      background: linear-gradient(to right, var(--color-line), var(--color-accent));
+    }
+    .tl-dot,
+    .is-current .tl-dot {
+      left: 0;
+      top: -1.75rem;
+    }
+    .is-current {
+      margin-left: 0;
+      margin-top: -0.85rem;
+      padding: 0.75rem;
+    }
+    .is-current .tl-dot {
+      left: 0.75rem;
+      top: calc(-1.75rem + 0.85rem - 1px);
+    }
+  }
+</style>
