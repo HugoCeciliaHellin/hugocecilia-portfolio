@@ -54,4 +54,24 @@ export interface Content {
     spoken: string[];
   };
   asterion: CaseStudy;
+  padeliox: PadelioxCase;
+}
+
+export interface PadelioxCase {
+  title: string;
+  context: string;
+  subtitle: string;
+  description: string;
+  problem: string[];
+  layers: { name: string; tech: string; text: string }[];
+  dataModelIntro: string;
+  dataModelNote: string;
+  useCases: { actor: string; items: string[] }[];
+  paymentFlow: string[];
+  decisions: { title: string; text: string }[];
+  testing: string[];
+  results: { value: string; label: string }[];
+  lessons: string[];
+  stack: string[];
+  repo: string;
 }

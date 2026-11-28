@@ -1,0 +1,199 @@
+---
+// Simplified entity–relationship diagram for Padeliox (own redraw of the original ER model).
+import type { Locale } from '../i18n/ui';
+
+interface Props {
+  lang: Locale;
+  title: string;
+}
+const { lang, title } = Astro.props;
+
+const L = {
+  en: {
+    desc: 'Three tables. users has many reservations; courts has many reservations; each reservation references one user and one court through foreign keys, and may reference one Stripe PaymentIntent by id.',
+    hash: 'bcrypt hash',
+    stripe: 'Stripe (external)',
+    pi: 'PaymentIntent',
+    piNote: 'source of truth for payments',
+    many: 'N',
+    one: '1',
+    makes: 'makes',
+    receives: 'receives',
+    paidBy: 'paid by',
+  },
+  es: {
+    desc: 'Tres tablas. users tiene muchas reservations; courts tiene muchas reservations; cada reserva referencia a un usuario y una pista mediante claves foráneas, y puede referenciar un PaymentIntent de Stripe por su id.',
+    hash: 'hash bcrypt',
+    stripe: 'Stripe (externo)',
+    pi: 'PaymentIntent',
+    piNote: 'fuente de verdad de los pagos',
+    many: 'N',
+    one: '1',
+    makes: 'hace',
+    receives: 'recibe',
+    paidBy: 'pagada con',
+  },
+}[lang];
+
+type Field = { name: string; type: string; key?: 'PK' | 'FK' | 'UQ' };
+const tables: { name: string; x: number; fields: Field[] }[] = [
+  {
+    name: 'users',
+    x: 16,
+    fields: [
+      { name: 'id', type: 'INT', key: 'PK' },
+      { name: 'username', type: 'VARCHAR', key: 'UQ' },
+      { name: 'email', type: 'VARCHAR', key: 'UQ' },
+      { name: 'password', type: L.hash },
+      { name: 'role', type: 'player | organizer' },
+      { name: 'refresh_token', type: 'VARCHAR?' },
+    ],
+  },
+  {
+    name: 'reservations',
+    x: 290,
+    fields: [
+      { name: 'id', type: 'INT', key: 'PK' },
+      { name: 'userId', type: '→ users', key: 'FK' },
+      { name: 'courtId', type: '→ courts', key: 'FK' },
+      { name: 'startTime', type: 'DATETIME' },
+      { name: 'endTime', type: 'DATETIME' },
+      { name: 'result', type: 'win | loss ?' },
+      { name: 'paymentIntentId', type: 'VARCHAR?' },
+    ],
+  },
+  {
+    name: 'courts',
+    x: 564,
+    fields: [
+      { name: 'id', type: 'INT', key: 'PK' },
+      { name: 'clubName', type: 'VARCHAR' },
+      { name: 'city', type: 'VARCHAR' },
+      { name: 'surface', type: 'ENUM' },
+      { name: 'price', type: 'DECIMAL(6,2)' },
+      { name: 'hasLights', type: 'BOOLEAN' },
+    ],
+  },
+];
+const W = 220;
+const HEAD = 34;
+const ROW = 24;
+const TOP = 20;
+---
+
+<figure class="card overflow-x-auto p-4 sm:p-6" tabindex="0" aria-label={title}>
+  <svg viewBox="0 0 800 400" class="er h-auto w-full min-w-[620px]" role="img" aria-labelledby="er-title er-desc">
+    <title id="er-title">{title}</title>
+    <desc id="er-desc">{L.desc}</desc>
+
+    {
+      tables.map((tb) => (
+        <g>
+          <rect x={tb.x} y={TOP} width={W} height={HEAD + tb.fields.length * ROW + 8} rx="10" class:list={['box', tb.name === 'reservations' && 'box-accent']} />
+          <text x={tb.x + 14} y={TOP + 22} class="t-name">{tb.name}</text>
+          <line x1={tb.x} x2={tb.x + W} y1={TOP + HEAD} y2={TOP + HEAD} class="sep" />
+          {tb.fields.map((f, i) => (
+            <g>
+              <text x={tb.x + 14} y={TOP + HEAD + 18 + i * ROW} class:list={['t-key', f.key === 'PK' && 'pk', f.key === 'FK' && 'fk']}>{f.key ?? ''}</text>
+              <text x={tb.x + 42} y={TOP + HEAD + 18 + i * ROW} class="t-field">{f.name}</text>
+              <text x={tb.x + W - 12} y={TOP + HEAD + 18 + i * ROW} text-anchor="end" class="t-type">{f.type}</text>
+            </g>
+          ))}
+        </g>
+      ))
+    }
+
+    <!-- users 1 — N reservations (userId) -->
+    <path d="M236 102 H290" class="rel" />
+    <text x="244" y="96" class="t-card">{L.one}</text>
+    <text x="278" y="96" class="t-card">{L.many}</text>
+    <text x="263" y="120" text-anchor="middle" class="t-rel">{L.makes}</text>
+
+    <!-- courts 1 — N reservations (courtId) -->
+    <path d="M564 126 H510" class="rel" />
+    <text x="552" y="120" class="t-card">{L.one}</text>
+    <text x="516" y="120" class="t-card">{L.many}</text>
+    <text x="537" y="144" text-anchor="middle" class="t-rel">{L.receives}</text>
+
+    <!-- reservations 0..1 — Stripe PaymentIntent -->
+    <path d="M400 230 V300" class="rel rel-dashed" />
+    <text x="408" y="272" class="t-rel">{L.paidBy} (0..1)</text>
+    <rect x="300" y="300" width="200" height="72" rx="10" class="box box-ext" />
+    <text x="316" y="324" class="t-ext">{L.stripe}</text>
+    <text x="316" y="345" class="t-name">{L.pi}</text>
+    <text x="316" y="363" class="t-type-l">{L.piNote}</text>
+  </svg>
+</figure>
+
+<style>
+  .er {
+    font-family: var(--font-mono);
+  }
+  .box {
+    fill: var(--color-surface-2);
+    stroke: var(--color-line);
+    stroke-width: 1.5;
+  }
+  .box-accent {
+    stroke: var(--color-accent);
+  }
+  .box-ext {
+    fill: none;
+    stroke: var(--color-dim);
+    stroke-dasharray: 5 4;
+  }
+  .sep {
+    stroke: var(--color-line);
+  }
+  .t-name {
+    fill: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .t-field {
+    fill: var(--color-ink);
+    font-size: 11.5px;
+  }
+  .t-type {
+    fill: var(--color-muted);
+    font-size: 10px;
+  }
+  .t-type-l {
+    fill: var(--color-muted);
+    font-size: 10px;
+  }
+  .t-key {
+    fill: var(--color-dim);
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+  .pk {
+    fill: var(--color-warn);
+  }
+  .fk {
+    fill: var(--color-accent);
+  }
+  .t-ext {
+    fill: var(--color-dim);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .rel {
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .rel-dashed {
+    stroke-dasharray: 5 4;
+  }
+  .t-card {
+    fill: var(--color-accent);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .t-rel {
+    fill: var(--color-muted);
+    font-size: 10.5px;
+  }
+</style>

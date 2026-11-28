@@ -39,6 +39,7 @@ const content: Content = {
       ],
       stack: ['Node.js', 'Express', 'React', 'MySQL', 'Stripe'],
       repo: repos.padeliox,
+      caseStudy: 'projects/padeliox/',
       featured: true,
     },
   ],
@@ -140,6 +141,102 @@ const content: Content = {
       'Tres de los cuatro escenarios de inyección de fallos pasaron sin incidencias. El de comandos firmados quedó como parcial: la cadena de auditoría siguió siendo válida, pero la prueba destapó una carencia de observabilidad distribuida que documenté como hallazgo en lugar de ocultarla.',
     stack: ['Python', 'NumPy', 'Node.js', 'Express', 'WebSockets', 'React', 'PostgreSQL', 'Docker', 'GitHub Actions'],
     repo: repos.asterion,
+  },
+  padeliox: {
+    title: 'Padeliox',
+    context: 'Plataforma de reservas de pistas de pádel · Proyecto final de CFGS (individual) · 2025',
+    subtitle: 'Una plataforma full-stack de reservas de pistas de pádel, con pago online, dos roles y reservas sin solapamientos.',
+    description:
+      'Caso de estudio: Padeliox, plataforma de reservas de pistas de pádel desarrollada en solitario con Node.js, Express, Sequelize, MySQL, React y Stripe.',
+    problem: [
+      'El pádel es uno de los deportes que más crece en España, pero muchos clubes siguen gestionando las reservas por teléfono, con hojas de cálculo o en una agenda en papel. Así es difícil saber qué pistas están libres en tiempo real, aparecen reservas duplicadas y el cobro sigue siendo manual.',
+      'Padeliox es mi respuesta desde el CFGS de Desarrollo de Aplicaciones Web: una única plataforma web en la que los jugadores se registran, consultan qué pistas están libres, reservan una franja y pagan online, y en la que el club puede ver y exportar todas las próximas reservas.',
+    ],
+    layers: [
+      {
+        name: 'Frontend',
+        tech: 'React · React Router v6 · Axios',
+        text: 'SPA responsive con un AuthContext para la sesión y un cliente Axios central cuyos interceptores añaden el JWT y muestran errores de red comprensibles.',
+      },
+      {
+        name: 'API REST',
+        tech: 'Node.js · Express',
+        text: 'Estructura MVC (rutas, controladores y servicios) con middlewares para autenticación JWT, rutas solo para organizadores y limitación de peticiones.',
+      },
+      {
+        name: 'Base de datos',
+        tech: 'MySQL 8 · Sequelize',
+        text: 'Modelo relacional con claves foráneas y borrado en cascada, para que cada reserva apunte siempre a un usuario y una pista reales.',
+      },
+      {
+        name: 'Pagos',
+        tech: 'Stripe Checkout (modo prueba)',
+        text: 'El servidor crea la sesión de Checkout y después la verifica con Stripe antes de que exista ninguna reserva.',
+      },
+    ],
+    dataModelIntro:
+      'Tres tablas sostienen el dominio: un usuario hace muchas reservas, una pista recibe muchas reservas y cada reserva puede estar respaldada por un pago de Stripe.',
+    dataModelNote:
+      'Simplificado a partir de mis diagramas entidad–relación originales. El pago no se duplica en MySQL: la reserva guarda el id del PaymentIntent y Stripe sigue siendo la fuente de verdad del dinero.',
+    useCases: [
+      {
+        actor: 'Jugador',
+        items: [
+          'Registrarse, iniciar y cerrar sesión',
+          'Consultar pistas y franjas horarias libres',
+          'Reservar una pista y pagarla con Stripe',
+          'Ver reservas próximas y pasadas; editarlas o cancelarlas',
+          'Registrar resultados de partidos y ver estadísticas propias',
+        ],
+      },
+      {
+        actor: 'Organizador del club',
+        items: ['Ver todas las reservas del club', 'Exportar las próximas reservas a CSV'],
+      },
+    ],
+    paymentFlow: [
+      'El jugador elige pista y franja; la API consulta el precio de la pista en el servidor (sin fiarse del cliente) y crea una sesión de Stripe Checkout con los datos de la reserva en sus metadatos.',
+      'El jugador paga en la página alojada por Stripe y vuelve a la web con el id de la sesión.',
+      'La API recupera esa sesión desde Stripe. Si no está pagada, responde 402 y no se crea nada.',
+      'Si ya existe una reserva del mismo usuario, pista y franja, devuelve esa reserva (200) en lugar de crear otra.',
+      'Si no, comprueba solapamientos y crea la reserva (201) guardando el id del PaymentIntent, o responde 409 si la franja se ha ocupado mientras tanto.',
+    ],
+    decisions: [
+      {
+        title: 'Verificar el pago en el servidor',
+        text: 'La redirección de éxito por sí sola no demuestra nada. La reserva solo se crea después de que el backend recupere la sesión de Checkout desde Stripe y vea payment_status = paid; los datos de la reserva salen de los metadatos de la sesión, no del navegador.',
+      },
+      {
+        title: 'Confirmación idempotente',
+        text: 'Recargar la página de éxito o repetir una petición no puede generar dos reservas. La confirmación busca primero una reserva idéntica y, si existe, la devuelve.',
+      },
+      {
+        title: 'Tokens de acceso + refresco con revocación en servidor',
+        text: 'Tokens de acceso que caducan a las 10 horas y un token de refresco de 7 días. El de refresco se guarda en el registro del usuario y tiene que coincidir en cada renovación; al cerrar sesión se borra, así que un token robado deja de funcionar. Las contraseñas se guardan con bcrypt.',
+      },
+      {
+        title: 'Un solapamiento es un conflicto, no un error',
+        text: 'Dos reservas chocan cuando una empieza antes de que termine la otra y termina después de que empiece. Esa comprobación se hace al crear y al editar, y el choque se responde con HTTP 409 para que la interfaz pida al jugador otra franja.',
+      },
+    ],
+    testing: [
+      'Probado de extremo a extremo a mano en entorno local: registro e inicio de sesión, reserva, edición, cancelación, vista del organizador y exportación a CSV.',
+      'Pagos probados en modo test de Stripe con tarjetas de prueba, incluidas confirmaciones repetidas e intentos de reservar una franja ya ocupada.',
+      'Este proyecto no tiene suite de tests automáticos. Esa carencia es justo lo que corregí en el siguiente: Asterion One tiene 374 tests automáticos en CI.',
+    ],
+    results: [
+      { value: '409', label: 'ante cualquier reserva solapada, tanto al crear como al editar' },
+      { value: '1', label: 'reserva por sesión de Stripe pagada: las confirmaciones repetidas devuelven la existente' },
+      { value: '2', label: 'roles con permisos distintos: jugador y organizador del club' },
+      { value: '7 d', label: 'de vida del token de refresco, guardado en servidor y revocado al cerrar sesión' },
+    ],
+    lessons: [
+      'Las zonas horarias muerden: las fechas de JavaScript van en UTC por defecto y desplazaban las franjas en la interfaz. Lo resolví fijando la zona horaria de la base de datos y formateando siempre fechas ISO locales.',
+      'Todo lo que toca dinero tiene que ser idempotente y verificarse en el servidor desde el primer día.',
+      'Las pruebas manuales no escalan. La próxima vez, tests primero, que es como planteé Asterion One.',
+    ],
+    stack: ['Node.js', 'Express', 'Sequelize', 'MySQL 8', 'React', 'React Router', 'Axios', 'Stripe', 'JWT', 'bcrypt'],
+    repo: repos.padeliox,
   },
 };
 

@@ -39,6 +39,7 @@ const content: Content = {
       ],
       stack: ['Node.js', 'Express', 'React', 'MySQL', 'Stripe'],
       repo: repos.padeliox,
+      caseStudy: 'projects/padeliox/',
       featured: true,
     },
   ],
@@ -140,6 +141,102 @@ const content: Content = {
       'Three of the four fault-injection scenarios passed cleanly. The signed-command scenario was marked partial: the audit chain stayed valid, but the run exposed a distributed-observability gap that I documented as a finding rather than hide.',
     stack: ['Python', 'NumPy', 'Node.js', 'Express', 'WebSockets', 'React', 'PostgreSQL', 'Docker', 'GitHub Actions'],
     repo: repos.asterion,
+  },
+  padeliox: {
+    title: 'Padeliox',
+    context: 'Padel court booking platform · Higher Diploma final project (solo) · 2025',
+    subtitle: 'A full-stack booking platform for padel courts, with online payments, two roles and conflict-free scheduling.',
+    description:
+      'Case study: Padeliox, a padel court booking platform built solo with Node.js, Express, Sequelize, MySQL, React and Stripe.',
+    problem: [
+      'Padel is one of the fastest-growing sports in Spain, yet many clubs still take bookings by phone, spreadsheet or paper diary. That makes real-time availability hard to know, invites double bookings and leaves payment as a manual step.',
+      'Padeliox is my answer from the Higher Diploma in Web Application Development: one web platform where players register, check which courts are free, book a slot and pay online — and where the club can see and export every upcoming booking.',
+    ],
+    layers: [
+      {
+        name: 'Frontend',
+        tech: 'React · React Router v6 · Axios',
+        text: 'Responsive SPA with an AuthContext for the session and a central Axios client whose interceptors attach the JWT and show friendly network errors.',
+      },
+      {
+        name: 'REST API',
+        tech: 'Node.js · Express',
+        text: 'MVC layout — routes, controllers and services — with middlewares for JWT auth, organiser-only routes and rate limiting.',
+      },
+      {
+        name: 'Database',
+        tech: 'MySQL 8 · Sequelize',
+        text: 'Relational model with foreign keys and cascades, so every booking always points at a real user and a real court.',
+      },
+      {
+        name: 'Payments',
+        tech: 'Stripe Checkout (test mode)',
+        text: 'The server creates the Checkout session and later verifies it with Stripe before any booking exists.',
+      },
+    ],
+    dataModelIntro:
+      'Three tables carry the domain: a user makes many reservations, a court receives many reservations, and each reservation can be backed by one Stripe payment.',
+    dataModelNote:
+      'Simplified from my original entity–relationship diagrams. The Stripe payment is not duplicated in MySQL: the reservation stores the PaymentIntent id, and Stripe remains the source of truth for the money.',
+    useCases: [
+      {
+        actor: 'Player',
+        items: [
+          'Register, log in and log out',
+          'Browse available courts and free time slots',
+          'Book a court and pay for it with Stripe',
+          'See upcoming and past bookings; edit or cancel them',
+          'Record match results and see personal stats',
+        ],
+      },
+      {
+        actor: 'Club organiser',
+        items: ['See all bookings across the club', 'Export upcoming bookings as CSV'],
+      },
+    ],
+    paymentFlow: [
+      'The player picks a court and a slot; the API looks up the court’s price on the server (never trusting the client) and creates a Stripe Checkout session with the booking details in its metadata.',
+      'The player pays on Stripe’s hosted page and is redirected back with the session id.',
+      'The API retrieves that session from Stripe. If it isn’t paid, it answers 402 and nothing is created.',
+      'If a booking for the same user, court and slot already exists, it returns that booking (200) instead of creating another one.',
+      'Otherwise it checks for overlaps and creates the booking (201), storing the PaymentIntent id — or answers 409 if the slot was taken in the meantime.',
+    ],
+    decisions: [
+      {
+        title: 'Verify the payment on the server',
+        text: 'The success redirect proves nothing on its own. The booking is only created after the backend retrieves the Checkout session from Stripe and sees payment_status = paid; booking data comes from the session metadata, not from the browser.',
+      },
+      {
+        title: 'Idempotent confirmation',
+        text: 'Refreshing the success page or retrying a request must not produce two bookings. Confirmation first looks for an identical booking and returns it if found.',
+      },
+      {
+        title: 'Access + refresh tokens with server-side revocation',
+        text: 'Access tokens that expire after 10 hours and a 7-day refresh token. The refresh token is stored on the user record and must match on every refresh; logging out clears it, so a stolen token stops working. Passwords are hashed with bcrypt.',
+      },
+      {
+        title: 'Overlaps are a conflict, not a bug',
+        text: 'Two bookings collide when one starts before the other ends and ends after it starts. That check runs on create and on edit, and a collision is answered with HTTP 409 so the UI can ask the player to pick another slot.',
+      },
+    ],
+    testing: [
+      'Tested end to end by hand in a local environment: registration and login, booking, editing, cancelling, the organiser view and CSV export.',
+      'Payments exercised in Stripe test mode with test cards, including repeated confirmations and attempts to book an already taken slot.',
+      'There is no automated test suite in this project. That gap is exactly what I fixed in my next one — Asterion One ships with 374 automated tests on CI.',
+    ],
+    results: [
+      { value: '409', label: 'returned for any overlapping booking, both when creating and when editing' },
+      { value: '1', label: 'booking per paid Stripe session — repeated confirmations return the existing one' },
+      { value: '2', label: 'roles with separate permissions: player and club organiser' },
+      { value: '7 d', label: 'refresh-token lifetime, stored server-side and revoked on logout' },
+    ],
+    lessons: [
+      'Time zones bite: JavaScript dates default to UTC, which shifted slots in the UI. I fixed it by pinning the database time zone and formatting local ISO strings consistently.',
+      'Anything that touches money needs to be idempotent and verified server-side from day one.',
+      'Manual testing doesn’t scale. Next time, tests come first — which is how I approached Asterion One.',
+    ],
+    stack: ['Node.js', 'Express', 'Sequelize', 'MySQL 8', 'React', 'React Router', 'Axios', 'Stripe', 'JWT', 'bcrypt'],
+    repo: repos.padeliox,
   },
 };
 
